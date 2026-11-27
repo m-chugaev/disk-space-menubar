@@ -28,6 +28,11 @@ fi
 ARCH="$(uname -m)"
 TARGET="${ARCH}-apple-macos13.0"
 
+SDK_PATH=""
+if command -v xcrun >/dev/null 2>&1; then
+  SDK_PATH="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
+fi
+
 echo "Сборка ${APP_NAME}.app (цель ${TARGET})…"
 
 rm -rf "$APP_DIR"
@@ -72,13 +77,18 @@ PLIST
 
 printf 'APPL????' > "$CONTENTS/PkgInfo"
 
-"$SWIFTC" -O \
-  -target "$TARGET" \
-  "$ROOT/main.swift" \
-  -o "$MACOS_DIR/$APP_NAME" \
-  -framework AppKit \
-  -framework UserNotifications \
+SWIFT_CMD=("$SWIFTC" -O -target "$TARGET")
+if [[ -n "$SDK_PATH" ]]; then
+  SWIFT_CMD+=(-sdk "$SDK_PATH")
+fi
+SWIFT_CMD+=(
+  "$ROOT/main.swift"
+  -o "$MACOS_DIR/$APP_NAME"
+  -framework AppKit
+  -framework UserNotifications
   -framework ServiceManagement
+)
+"${SWIFT_CMD[@]}"
 
 if command -v codesign >/dev/null 2>&1; then
   codesign -s - --force --deep --timestamp=none "$APP_DIR"
