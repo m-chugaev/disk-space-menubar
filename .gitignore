@@ -1,0 +1,4 @@
+DiskSpace.app
+*.o
+.DS_Store
+build/
