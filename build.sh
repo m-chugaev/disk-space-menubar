@@ -77,14 +77,23 @@ PLIST
 
 printf 'APPL????' > "$CONTENTS/PkgInfo"
 
+shopt -s nullglob
+SWIFT_SOURCES=( "$ROOT"/*.swift )
+if [[ ${#SWIFT_SOURCES[@]} -eq 0 ]]; then
+  echo "Не найдены исходники Swift."
+  exit 1
+fi
+
 SWIFT_CMD=("$SWIFTC" -O -target "$TARGET")
 if [[ -n "$SDK_PATH" ]]; then
   SWIFT_CMD+=(-sdk "$SDK_PATH")
 fi
+SWIFT_CMD+=( "${SWIFT_SOURCES[@]}" )
 SWIFT_CMD+=(
-  "$ROOT/main.swift"
   -o "$MACOS_DIR/$APP_NAME"
   -framework AppKit
+  -framework SwiftUI
+  -framework Combine
   -framework UserNotifications
   -framework ServiceManagement
 )

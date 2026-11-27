@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     private var didNotifyLowSpace = false
     private var lastFree: Int64?
     private var lastTotal: Int64?
+    private lazy var folderSizesWindow = FolderSizeWindowController()
 
     private var thresholdGB: Int {
         get {
@@ -215,6 +216,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         storageItem.target = self
         menu.addItem(storageItem)
 
+        let folderSizesItem = NSMenuItem(
+            title: "Размеры папок…",
+            action: #selector(openFolderSizes),
+            keyEquivalent: "o"
+        )
+        folderSizesItem.target = self
+        menu.addItem(folderSizesItem)
+
         menu.addItem(.separator())
 
         let thresholdItem = NSMenuItem(title: "Порог предупреждения", action: nil, keyEquivalent: "")
@@ -256,6 +265,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         let quitItem = NSMenuItem(title: "Выйти", action: #selector(quit), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
+    }
+
+    @objc private func openFolderSizes() {
+        folderSizesWindow.show()
     }
 
     @objc private func openStorage() {
