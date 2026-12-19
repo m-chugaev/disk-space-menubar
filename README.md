@@ -1,55 +1,98 @@
-# Место на диске
+# Disk Space for macOS
 
-Небольшая утилита для строки меню macOS. Показывает свободное место на системном диске, предупреждает, если его осталось меньше заданного порога (по умолчанию 10 ГБ), и открывает окно с размерами папок.
+A small macOS menu bar utility that shows free space on the startup disk, warns you when it drops below a chosen threshold, and includes a folder size browser.
 
-Нужны macOS 13 или новее и установленный Xcode либо Command Line Tools (`xcode-select --install`). Homebrew и Xcode-проект не нужны.
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![macOS](https://img.shields.io/badge/macOS-13%2B-lightgrey?logo=apple&logoColor=white)
+![Swift](https://img.shields.io/badge/Swift-AppKit%20%2B%20SwiftUI-F05138?logo=swift&logoColor=white)
 
-## Сборка и запуск
+The app's interface is in Russian. Menu labels below are shown as they appear in the app, with an English translation.
 
-В Терминале перейдите в папку с утилитой и выполните:
+## Features
+
+- **Free space in the menu bar**: a drive icon and the free space on the startup disk. The value comes from `volumeAvailableCapacityForImportantUsage`, the same measure Finder uses.
+- **Low-space warning**: when free space falls below the threshold, the icon changes to a warning symbol and a notification is sent once. No further notifications are sent until free space rises above the threshold again.
+- **Configurable threshold**: 5, 10, 20, or 50 GB (default 10 GB). The choice is saved.
+- **Compact mode**: **Показывать только при нехватке места** (show only when space is low) keeps only the icon in the menu bar until free space drops below the threshold.
+- **Storage settings shortcut**: **Открыть хранилище…** (open storage) opens the Storage pane in System Settings.
+- **Folder size browser**: **Размеры папок…** (folder sizes, ⌘O) opens a window listing the contents of a folder with size, share of the folder, and item count, sorted by size.
+- **Launch at login**: **Запускать при входе** uses `SMAppService`.
+- **Automatic refresh**: free space is updated every minute and whenever the menu opens.
+
+## Requirements
+
+- macOS 13 or later
+- Xcode or the Command Line Tools (`xcode-select --install`), which provide `swiftc`
+
+No Homebrew packages or Xcode project are needed.
+
+## Build and run
 
 ```bash
+git clone https://github.com/m-chugaev/disk-space-menubar.git
+cd disk-space-menubar
 bash build.sh
 ```
 
-Скрипт соберёт `DiskSpace.app`, подпишет его и скопирует в `~/Applications`. Затем откройте приложение:
+`build.sh` compiles the Swift sources for the current architecture with a macOS 13 deployment target, creates `DiskSpace.app`, signs it ad hoc, and copies it to `~/Applications`. If the app is already running, the script asks you to quit it first and copy the new build manually.
 
 ```bash
 open ~/Applications/DiskSpace.app
 ```
 
-В строке меню появятся иконка диска и свободное место, например «112 ГБ». Цифра совпадает с тем, что показывает Finder (используется `volumeAvailableCapacityForImportantUsage`).
-
-Если Gatekeeper заблокирует запуск, нажмите на приложение правой кнопкой и выберите «Открыть». Либо снимите карантин:
+If Gatekeeper blocks the app, right-click it and choose **Open**, or remove the quarantine attribute:
 
 ```bash
 xattr -cr ~/Applications/DiskSpace.app
 open ~/Applications/DiskSpace.app
 ```
 
-## Меню
+On first launch, macOS may ask for permission to send notifications. Allow it to receive low-space warnings.
 
-- **Свободно X из Y** — сколько места осталось и каков объём диска.
-- **Открыть хранилище…** — раздел «Хранилище» в Системных настройках.
-- **Размеры папок…** (⌘O) — окно с размерами папок и файлов.
-- **Порог предупреждения** — 5, 10, 20 или 50 ГБ. Настройка сохраняется.
-- **Показывать только при нехватке места** — в обычном состоянии в меню видна только иконка, цифра появляется, когда места меньше порога.
-- **Запускать при входе** — автозапуск при входе в систему. Чтобы он работал стабильно, оставляйте приложение в `~/Applications`.
-- **Выйти**
+## Menu
 
-Если свободного места становится меньше порога, иконка меняется на предупреждение и один раз приходит уведомление. Пока место снова не поднимется выше порога, повторных уведомлений не будет. Данные обновляются каждую минуту и при открытии меню.
+| Item | Description |
+| --- | --- |
+| **Свободно X из Y** | Free space out of the total disk capacity. |
+| **Открыть хранилище…** | Opens the Storage pane in System Settings. |
+| **Размеры папок…** (⌘O) | Opens the folder size browser. |
+| **Порог предупреждения** | Warning threshold: 5, 10, 20, or 50 GB. |
+| **Показывать только при нехватке места** | Shows the free-space figure only when it is below the threshold. |
+| **Запускать при входе** | Starts the app at login. Keep the app in `~/Applications` so this works reliably. |
+| **Выйти** (⌘Q) | Quits the app. |
 
-При первом запуске macOS может спросить разрешение на уведомления — его стоит разрешить.
+## Folder size browser
 
-## Размеры папок
+While the window is open, the app appears in the Dock; after the window closes, only the menu bar icon remains.
 
-Пункт «Размеры папок…» открывает окно. Пока оно открыто, утилита видна в Dock и выходит на передний план; после закрытия снова остаётся только значок в строке меню.
+- The toolbar has a disk picker (the startup disk by default), **Выбрать папку…** (choose folder), the current path with **Назад** (back), and **Обновить** (refresh).
+- The list shows the direct contents of the current folder: icon, size, share of the folder, and number of items. Double-click a folder to open it. Each row has **Открыть** (open) and **Показать в Finder** (show in Finder) actions.
+- Sizes are based on allocated size (`totalFileAllocatedSize`) and are calculated in the background, filling in as the scan progresses. Results are cached while the app is running, so returning to a folder is immediate.
+- Symbolic links are skipped, and the scan does not cross into other mounted volumes.
+- If a folder cannot be read, its size is shown as "—" with a hint about Full Disk Access.
 
-Вверху выбирается диск (по умолчанию загрузочный), кнопка «Выбрать папку…», путь с кнопкой «Назад» и обновление. В списке — непосредственное содержимое текущей папки: значок, занятое место, доля от папки и число объектов внутри. Строки отсортированы по размеру, двойной щелчок открывает папку. У каждой строки есть «Открыть» и «Показать в Finder».
+## Uninstall
 
-Размер считается по выделенному месту (`totalFileAllocatedSize`) в фоне и дополняется по мере обхода. Уже посчитанное запоминается, пока приложение запущено, поэтому возврат к папке мгновенный. Символические ссылки пропускаются, обход не заходит на другие тома. Если папку нельзя прочитать, вместо размера показывается «—» и подсказка про полный доступ к диску.
+1. In the app menu, turn off **Запускать при входе** and choose **Выйти**.
+2. Delete `~/Applications/DiskSpace.app`.
 
-## Удаление
+## Development
 
-1. В меню утилиты выключите «Запускать при входе» и нажмите «Выйти».
-2. Удалите `~/Applications/DiskSpace.app` и папку со исходниками, если она больше не нужна.
+The GitHub Actions workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) builds the app on `macos-15` for every push and pull request.
+
+```
+main.swift               Menu bar item, menu, thresholds, notifications, launch at login
+FolderSizeWindow.swift   Folder size browser window
+FolderSizeView.swift     SwiftUI view for the folder list
+FolderBrowserModel.swift Navigation and list model
+FolderSizeScanner.swift  Background size calculation and cache
+build.sh                 Build, sign, and install script
+```
+
+## Contributing
+
+Issues and pull requests are welcome. Make sure `bash build.sh` succeeds before submitting a change.
+
+## License
+
+[MIT](LICENSE) © 2026 Mikhail Chugaev
